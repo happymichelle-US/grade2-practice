@@ -69,4 +69,86 @@ export const PASSAGES = [
     ],
   },
 ];
-export const passageById = (id) => PASSAGES.find((p) => p.id === id);
+
+// Level 2: the same four topics, with longer stories and how/why questions.
+export const PASSAGES2 = [
+  {
+    id: "moon", title: "Why the Moon Looks Different", icon: "🌙",
+    text: [
+      "Some nights the Moon looks round, and other nights it looks like a thin slice.",
+      "The Moon does not really change its shape.",
+      "The Sun lights up one half of the Moon at a time.",
+      "As the Moon travels around Earth, we see different amounts of the lit half.",
+      "The different shapes we see are called phases.",
+      "When we can see all of the lit half, we call it a full moon.",
+      "When the lit half faces away from us, the Moon is hard to see, and we call it a new moon.",
+      "It takes about one month for the Moon to go through all of its phases.",
+    ],
+    questions: [
+      { ask: "Why does the Moon seem to change shape?", from: 3, options: [{ label: "We see different amounts of the lit half.", ok: true }, { label: "Pieces of the Moon break off." }, { label: "The Moon grows and shrinks." }] },
+      { ask: "What does the word phases mean in this story?", from: 4, options: [{ label: "the different Moon shapes we see", ok: true }, { label: "the people who study the Moon" }, { label: "the holes on the Moon" }] },
+      { ask: "When is there a full moon?", from: 5, options: [{ label: "when we can see all of the lit half", ok: true }, { label: "when the lit half faces away from us" }, { label: "every night" }] },
+      { ask: "Why is a new moon hard to see?", from: 6, options: [{ label: "The lit half faces away from us.", ok: true }, { label: "The Moon is too far from the Sun." }, { label: "The Moon is gone." }] },
+      { ask: "About how long does it take to go through all the phases?", from: 7, options: [{ label: "one month", ok: true }, { label: "one day" }, { label: "one year" }] },
+    ],
+  },
+  {
+    id: "planets", title: "Rocky Planets and Giant Planets", icon: "🪐",
+    text: [
+      "The eight planets can be sorted into two groups.",
+      "The four planets closest to the Sun are small and rocky.",
+      "They are Mercury, Venus, Earth, and Mars.",
+      "The other four planets are giants.",
+      "Jupiter and Saturn are giants made mostly of gas.",
+      "Uranus and Neptune are called ice giants.",
+      "They are very far from the Sun, so they are very cold.",
+      "You could not stand on a giant planet, because it has no hard ground.",
+    ],
+    questions: [
+      { ask: "How are Mercury and Mars alike?", from: 1, options: [{ label: "They are both small and rocky.", ok: true }, { label: "They are both made of gas." }, { label: "They are both very cold giants." }] },
+      { ask: "How many planets are giants?", from: 3, options: [{ label: "four", ok: true }, { label: "two" }, { label: "eight" }] },
+      { ask: "Which planet is made mostly of gas?", from: 4, options: [{ label: "Saturn", ok: true }, { label: "Venus" }, { label: "Earth" }] },
+      { ask: "Why are Uranus and Neptune so cold?", from: 6, options: [{ label: "They are very far from the Sun.", ok: true }, { label: "They are very small." }, { label: "They have no moons." }] },
+      { ask: "Why could you not stand on Jupiter?", from: 7, options: [{ label: "It has no hard ground.", ok: true }, { label: "It is too small." }, { label: "It is covered with sharp rocks." }] },
+    ],
+  },
+  {
+    id: "sun", title: "Why We Have Day and Night", icon: "☀️",
+    text: [
+      "Every day the Sun seems to rise, cross the sky, and set.",
+      "It looks like the Sun is moving around us, but really Earth is turning.",
+      "Earth spins all the way around about once every 24 hours.",
+      "The side of Earth that faces the Sun has day.",
+      "The side that faces away from the Sun has night.",
+      "So when it is noon for you, it is the middle of the night on the other side of the world.",
+      "Earth also travels around the Sun.",
+      "One full trip around the Sun takes about one year.",
+    ],
+    questions: [
+      { ask: "Why does the Sun seem to move across the sky?", from: 1, options: [{ label: "Earth is turning.", ok: true }, { label: "The Sun flies around Earth." }, { label: "The wind pushes the Sun." }] },
+      { ask: "How long does it take Earth to spin around once?", from: 2, options: [{ label: "about 24 hours", ok: true }, { label: "about one month" }, { label: "about one year" }] },
+      { ask: "Which side of Earth has night?", from: 4, options: [{ label: "the side that faces away from the Sun", ok: true }, { label: "the side that faces the Sun" }, { label: "both sides at the same time" }] },
+      { ask: "You are eating lunch at noon. What might a child on the other side of the world be doing?", from: 5, options: [{ label: "sleeping", ok: true }, { label: "eating lunch at noon too" }, { label: "playing in the bright sun" }] },
+      { ask: "What takes about one year?", from: 7, options: [{ label: "one trip around the Sun", ok: true }, { label: "one spin of Earth" }, { label: "one night" }] },
+    ],
+  },
+  {
+    id: "telescope", title: "Telescopes Big and Small", icon: "🔭",
+    text: [
+      "About four hundred years ago, Galileo pointed a small telescope at the night sky.",
+      "He discovered four moons traveling around Jupiter.",
+      "Today, the biggest telescopes use curved mirrors to collect light.",
+      "A bigger mirror collects more light, so it can show things that are dimmer and farther away.",
+      "Many telescopes are built on mountaintops, where the air is clear and dry.",
+      "The James Webb Space Telescope works far out in space.",
+      "Its big mirror has 18 pieces, and it was folded up to fit inside a rocket.",
+    ],
+    questions: [
+      { ask: "What did Galileo discover?", from: 1, options: [{ label: "four moons around Jupiter", ok: true }, { label: "the first rocket" }, { label: "a mountain on Earth" }] },
+      { ask: "Why is a bigger mirror better?", from: 3, options: [{ label: "It collects more light.", ok: true }, { label: "It is easier to carry." }, { label: "It makes the sky darker." }] },
+      { ask: "What does dimmer mean in this story?", from: 3, options: [{ label: "less bright", ok: true }, { label: "much hotter" }, { label: "closer to us" }] },
+      { ask: "Why are telescopes built on mountaintops?", from: 4, options: [{ label: "The air is clear and dry there.", ok: true }, { label: "Mountains are near the Moon." }, { label: "It is warmer there." }] },
+      { ask: "How did the big mirror fit inside a rocket?", from: 6, options: [{ label: "It was folded up.", ok: true }, { label: "It was melted." }, { label: "The rocket pulled it on a rope." }] },
+    ],
+  },
+];

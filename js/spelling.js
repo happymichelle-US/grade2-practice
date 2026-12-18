@@ -4,8 +4,9 @@
 import { h, store, say, canSpeak, makeRng, newSeed } from "./dom.js";
 import { checkWord, letterDiff, checkSentence, misspell, diagnose, words } from "./spell.js";
 import { HEART_TIPS, NUMBER_TIPS } from "./words.js";
+import { HEART_TIPS2, NUMBER_TIPS2 } from "./words2.js";
 
-const TIPS = { ...HEART_TIPS, ...NUMBER_TIPS };
+const TIPS = { ...HEART_TIPS2, ...NUMBER_TIPS2, ...HEART_TIPS, ...NUMBER_TIPS };
 export const tipFor = (w) => TIPS[w] || TIPS[w.toLowerCase()];
 
 // "fr[ie]nd" -> friend with the bracketed part highlighted.
@@ -129,7 +130,8 @@ export function pickGame({ items, topic, back, kind = "pat" }) {
   const next = () => {
     if (i >= list.length) return root.replaceChildren(summary({ results, again: () => { results.length = 0; i = 0; next(); }, back }));
     const it = list[i++];
-    const opts = r.shuffle([it.word, ...misspell(it.word).slice(0, 2)]);
+    const proper = /^[A-Z]/.test(it.word); // a capital must not give the answer away
+    const opts = r.shuffle([it.word, ...misspell(it.word).slice(0, 2).map((x) => (proper ? x[0].toUpperCase() + x.slice(1) : x))]);
     const status = h("div", { class: "status", role: "status" });
     const buttons = opts.map((o) => h("button", { type: "button", class: "choice word-choice", onclick: () => {
       buttons.forEach((b) => (b.disabled = true));
@@ -183,7 +185,7 @@ export function sortGame({ pattern, topic, back }) {
   return root;
 }
 
-// ---------- build a two-part word ----------
+// ---------- build a word from its parts ----------
 export function buildGame({ pattern, topic, back }) {
   const root = h("div", { class: "activity" }), results = [];
   const r = makeRng(newSeed());
@@ -193,7 +195,7 @@ export function buildGame({ pattern, topic, back }) {
   const next = () => {
     if (i >= list.length) return root.replaceChildren(summary({ results, again: start, back }));
     const it = list[i++], parts = it.marked.split("·");
-    const extra = r.shuffle(all.flat().filter((p) => !parts.includes(p))).slice(0, 3);
+    const extra = r.shuffle([...new Set(all.flat())].filter((p) => !parts.includes(p))).slice(0, 3);
     const picked = [], slots = h("div", { class: "slots" }), status = h("div", { class: "status", role: "status" });
     let missed = false;
     const tiles = r.shuffle([...parts, ...extra]).map((p) => h("button", { type: "button", class: "tile", onclick: (e) => {
@@ -203,7 +205,7 @@ export function buildGame({ pattern, topic, back }) {
         const ok = picked.join("") === parts.join("");
         if (ok) {
           results.push({ label: it.word, ok: !missed }); if (topic) store.record(topic, !missed); if (!missed) starToast();
-          status.className = "status good"; status.replaceChildren(h("b", {}, "You built it! "), it.marked.replace("·", " · "));
+          status.className = "status good"; status.replaceChildren(h("b", {}, "You built it! "), it.marked.replaceAll("·", " · "));
           tiles.forEach((t) => (t.disabled = true));
           const nx = h("button", { type: "button", class: "primary", onclick: next }, i < list.length ? "Next →" : "See my score");
           status.append(h("div", { class: "actions" }, nx)); nx.focus();

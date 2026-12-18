@@ -8,13 +8,14 @@ const TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", 
 export function numWords(n) {
   if (n < 20) return ONES[n];
   if (n < 100) return TENS[Math.floor(n / 10)] + (n % 10 ? "-" + ONES[n % 10] : "");
-  return ONES[Math.floor(n / 100)] + " hundred" + (n % 100 ? " " + numWords(n % 100) : "");
+  if (n < 1000) return ONES[Math.floor(n / 100)] + " hundred" + (n % 100 ? " " + numWords(n % 100) : "");
+  return ONES[Math.floor(n / 1000)] + " thousand" + (n % 1000 ? " " + numWords(n % 1000) : "");
 }
 const digits = (n) => ({ h: Math.floor(n / 100), t: Math.floor(n / 10) % 10, o: n % 10 });
 const noAns = (ans, t) => { delete t[ans]; for (const k of Object.keys(t)) if (Number(k) < 0) delete t[k]; return t; };
-const num = (label, answer, traps = {}, extra = {}) => ({ kind: "num", label, answer, traps: noAns(answer, { ...traps }), ...extra });
-const choice = (label, options, extra = {}) => ({ kind: "choice", label, options, ...extra });
-const NAMES = ["Maya", "Leo", "Ava", "Sam", "Nora", "Ben", "Ella", "Max", "Lily", "Omar", "Zoe", "Jack"];
+export const num = (label, answer, traps = {}, extra = {}) => ({ kind: "num", label, answer, traps: noAns(answer, { ...traps }), ...extra });
+export const choice = (label, options, extra = {}) => ({ kind: "choice", label, options, ...extra });
+export const NAMES = ["Maya", "Leo", "Ava", "Sam", "Nora", "Ben", "Ella", "Max", "Lily", "Omar", "Zoe", "Jack"];
 
 // ---------------- place value ----------------
 const tensIn = (r) => {
@@ -114,7 +115,7 @@ const fromWords = (r) => {
 
 // ---------------- counting and patterns ----------------
 const STEP_NAME = { 1: "ones", 2: "twos", 5: "fives", 10: "tens", 25: "twenty-fives", 100: "hundreds" };
-const sign = (s) => (s > 0 ? `+${s}` : `−${-s}`);
+export const sign = (s) => (s > 0 ? `+${s}` : `−${-s}`);
 function seqTraps(prev, want, step) {
   const t = {};
   if (Math.abs(step) !== 100 && prev + step * 10 >= 0) t[prev + step * 10] = `That jumped ${Math.abs(step * 10)}. The rule is ${sign(step)}.`;
@@ -196,7 +197,7 @@ function makeFact(r, op) {
   if (op === "+") { const s = r.int(5, 20), a = r.int(Math.max(1, s - 10), Math.min(s - 1, 15)); return { a, b: s - a, op, ans: s }; }
   const a = r.int(6, 20), b = r.int(a > 12 && r.bool() ? a - 9 : 1, Math.min(a - 1, 12)); return { a, b, op, ans: a - b };
 }
-const factTraps = (f) => noAns(f.ans, { [f.op === "+" ? Math.abs(f.a - f.b) : f.a + f.b]: f.op === "+" ? "Look at the sign: this one adds." : "Look at the sign: this one takes away." , [f.ans + 1]: "So close! Count again.", [f.ans - 1]: "So close! Count again." });
+export const factTraps = (f) => noAns(f.ans, { [f.op === "+" ? Math.abs(f.a - f.b) : f.a + f.b]: f.op === "+" ? "Look at the sign: this one adds." : "Look at the sign: this one takes away." , [f.ans + 1]: "So close! Count again.", [f.ans - 1]: "So close! Count again." });
 function factSteps(f) {
   const { a, b, op, ans } = f;
   if (op === "+") {
@@ -299,7 +300,14 @@ const story = (r) => {
   };
 };
 
-export const G = { tensIn, tensMake, showParts, regroup, standard, expanded, wordForm, fromWords, countBy, pattern, findRule, compare, fact, missing, factBox, add2, sub2, story };
+// "1 tens" -> "1 ten", everywhere a problem shows words.
+const one = (t) => (typeof t === "string" ? t.replace(/(?<![\d,.])1 (one|ten|hundred|thousand)s\b/g, "1 $1") : t);
+export const tidy = (makers) => Object.fromEntries(Object.entries(makers).map(([id, make]) => [id, (r) => {
+  const q = make(r);
+  for (const f of q.fields) if (f.traps) for (const k of Object.keys(f.traps)) f.traps[k] = one(f.traps[k]);
+  return Object.assign(q, { prompt: one(q.prompt), speak: one(q.speak), hint: one(q.hint), steps: q.steps.map(one) });
+}]));
+export const G = tidy({ tensIn, tensMake, showParts, regroup, standard, expanded, wordForm, fromWords, countBy, pattern, findRule, compare, fact, missing, factBox, add2, sub2, story });
 
 export const TOPICS = [
   { id: "place", title: "Place value", icon: "🧱", gens: ["tensIn", "showParts", "regroup", "tensMake", "standard", "expanded", "wordForm", "fromWords"], widget: "blocks",
@@ -319,5 +327,4 @@ export const TOPICS = [
 ];
 // The weekly review sheet: one of each kind of box.
 export const REVIEW = ["tensIn|showParts|regroup|tensMake", "countBy", "standard|expanded|fromWords|wordForm", "compare", "factBox", "add2", "sub2", "story"];
-export const topicOfGen = (g) => TOPICS.find((t) => t.gens.includes(g));
 export { makeFact };

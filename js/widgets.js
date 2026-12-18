@@ -2,6 +2,8 @@
 // hands-on tools shown on math topic pages.
 import { h, say } from "./dom.js";
 import { numWords } from "./mathgen.js";
+import { columnWork } from "./column.js";
+import { fmt } from "./mathgen2.js";
 
 const U = 7; // one small cube, in px
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
@@ -41,21 +43,18 @@ export function hopsSvg(start, step, count) {
     const a = xs[k], b = xs[k + 1], m = (a + b) / 2;
     return `<path d="M${a} ${y - 4}Q${m} ${y - 52} ${b} ${y - 4}" class="hop"/><text x="${m}" y="${y - 34}" class="hop-l">${step > 0 ? "+" : "−"}${Math.abs(step)}</text>`;
   });
-  const ticks = vals.map((v, k) => `<path d="M${xs[k]} ${y - 8}v16" class="tick"/><text x="${xs[k]}" y="${y + 30}" class="tick-l${v % 100 === 0 ? " hundred" : ""}">${v}</text>`);
+  const ticks = vals.map((v, k) => `<path d="M${xs[k]} ${y - 8}v16" class="tick"/><text x="${xs[k]}" y="${y + 30}" class="tick-l${v % 100 === 0 ? " hundred" : ""}">${fmt(v)}</text>`);
   return `<svg class="hops" viewBox="0 0 ${W} 110" role="img" aria-label="Number line: ${vals.join(", ")}"><path d="M10 ${y}H${W - 10}" class="axis"/>${arcs.join("")}${ticks.join("")}</svg>`;
 }
 
-// Column addition or subtraction, with the carried ten or traded ten shown.
-// Answers here are always 0-99.
+// Column addition or subtraction, with each carried or traded digit shown on top.
 export function columnHtml({ a, b, op }) {
-  const A = [Math.floor(a / 10), a % 10], B = [Math.floor(b / 10), b % 10];
-  const ans = op === "+" ? a + b : a - b;
-  let top = ["", ""], row = A.map(String);
-  if (op === "+" && A[1] + B[1] >= 10) top = ["1", ""];
-  if (op === "−" && A[1] < B[1]) { top = [String(A[0] - 1), String(A[1] + 10)]; row = row.map((d) => `<s>${d}</s>`); }
-  const res = ans < 10 ? ["", String(ans)] : String(ans).split("");
+  const ans = op === "+" ? a + b : a - b, { A, B, top } = columnWork(a, b, op);
+  const len = Math.max(A.length, String(ans).length), pad = (arr) => [...Array(len - arr.length).fill(""), ...arr];
   const c = (x, cls = "") => `<span class="${cls}">${x}</span>`;
-  return `<div class="column" role="img" aria-label="${a} ${op === "+" ? "plus" : "minus"} ${b} equals ${ans}">${c("")}${top.map((x) => c(x, "carry")).join("")}${c("")}${row.map((x) => c(x)).join("")}${c(op)}${B.map((x) => c(x)).join("")}<span class="rule"></span>${c("")}${res.map((x) => c(x, "ans")).join("")}</div>`;
+  const line = (lead, arr, cls) => c(lead) + pad(arr).map((x) => c(x, cls)).join("");
+  const row = A.map((d, i) => (op === "−" && top[i] !== "" ? `<s>${d}</s>` : d));
+  return `<div class="column" style="--places:${len + 1}" role="img" aria-label="${a} ${op === "+" ? "plus" : "minus"} ${b} equals ${ans}">${line("", top, "carry")}${line("", row)}${line(op, B)}<span class="rule"></span>${line("", String(ans).split(""), "ans")}</div>`;
 }
 
 // ---------- hands-on tools ----------

@@ -1,10 +1,15 @@
 // Math screens: one-at-a-time practice, the weekly review sheet, and the fact sprint.
 import { h, store, say, canSpeak, makeRng, newSeed, uid } from "./dom.js";
-import { G, makeFact, topicOfGen } from "./mathgen.js";
+import { lesson } from "./levels.js";
+import { fmt } from "./mathgen2.js";
 import { blocksFor, hopsSvg, columnHtml } from "./widgets.js";
 import { starToast } from "./spelling.js";
 
-const numIn = (label) => h("input", { type: "text", inputmode: "numeric", pattern: "[0-9]*", maxlength: 4, autocomplete: "off", class: "num-in", enterkeyhint: "done", "aria-label": label });
+const numIn = (label) => h("input", { type: "text", inputmode: "numeric", pattern: "[0-9,]*", maxlength: 6, autocomplete: "off", class: "num-in", enterkeyhint: "done", "aria-label": label });
+// Typed numbers may have a comma or spaces: "1,250" and "1250" are the same.
+const typed = (inp) => inp.value.replace(/[,\s]/g, "");
+const isRight = (inp, answer) => /^\d+$/.test(typed(inp)) && Number(typed(inp)) === answer;
+const topicOfGen = (g) => lesson().topics.find((t) => t.gens.includes(g));
 const ear = (text) => canSpeak && h("button", { type: "button", class: "ear small", "aria-label": "Read it to me", onclick: () => say(text) }, "🔊");
 
 // Draw a question's answer area. Returns { el, read(), mark(), lock() }.
@@ -17,7 +22,7 @@ function fieldsFor(q, { sheet = false, onChoice } = {}) {
   if (q.grid) {
     el = h("div", { class: "fact-grid" }, q.fields.map((f) => h("label", { class: "fact" }, h("span", {}, f.before.replace("−", " − ").replace(/\s+/g, " ")), numField(f))));
   } else if (q.lead) {
-    el = h("div", { class: "seq" }, q.lead.map((v) => h("span", { class: "given" }, v)), q.fields.map((f) => numField(f)));
+    el = h("div", { class: "seq" }, q.lead.map((v) => h("span", { class: "given" }, fmt(v))), q.fields.map((f) => numField(f)));
   } else if (q.fields[0].kind === "choice") {
     const f = q.fields[0];
     el = h("div", { class: `choices${f.wide ? " cmp-choices" : ""}`, role: "group", "aria-label": "Answer choices" }, f.options.map((o) => {
@@ -41,19 +46,19 @@ function fieldsFor(q, { sheet = false, onChoice } = {}) {
       }
       let ok = true, empty = false, trap = null;
       for (const { f, inp } of inputs) {
-        const v = inp.value.trim().replace(/[,\s]/g, "");
+        const v = typed(inp);
         if (!v) { empty = true; ok = false; continue; }
-        const good = /^\d+$/.test(v) && Number(v) === f.answer;
+        const good = isRight(inp, f.answer);
         if (!good) { ok = false; trap ||= f.traps[Number(v)]; }
       }
       return { ok, empty, trap };
     },
     mark(showRight) {
       for (const { f, inp } of inputs) {
-        const good = Number(inp.value.trim()) === f.answer && inp.value.trim() !== "";
+        const good = isRight(inp, f.answer);
         inp.classList.toggle("is-ok", good); inp.classList.toggle("is-bad", !good);
         inp.setAttribute("aria-invalid", String(!good));
-        if (showRight && !good) { inp.value = f.answer; inp.classList.replace("is-bad", "is-shown"); inp.removeAttribute("aria-invalid"); }
+        if (showRight && !good) { inp.value = fmt(f.answer); inp.classList.replace("is-bad", "is-shown"); inp.removeAttribute("aria-invalid"); }
       }
       if (q.fields[0].kind === "choice" && showRight) q.fields[0].options.forEach((o) => o.btn.classList.toggle("right", !!o.ok));
     },
@@ -76,7 +81,7 @@ const stepsList = (q) => {
 
 // ---------- practice: one problem at a time ----------
 export function practice({ gens, topic }) {
-  const root = h("div", { class: "activity" });
+  const root = h("div", { class: "activity" }), { G } = lesson();
   const rng = makeRng(newSeed());
   let streak = 0;
   const load = (focus) => {
@@ -121,7 +126,7 @@ export function practice({ gens, topic }) {
 
 // ---------- the weekly review sheet ----------
 export function reviewSheet(slots) {
-  const root = h("div", { class: "sheet-wrap" });
+  const root = h("div", { class: "sheet-wrap" }), { G } = lesson();
   const build = () => {
     const rng = makeRng(newSeed());
     const items = slots.map((slot) => { const g = rng.pick(slot.split("|")); return { g, q: G[g](makeRng(newSeed())) }; });
@@ -162,10 +167,10 @@ export function reviewSheet(slots) {
 
 // ---------- fact sprint ----------
 export function sprint() {
-  const root = h("div", { class: "activity" });
+  const root = h("div", { class: "activity" }), { makeFact } = lesson();
   const N = 10;
   const intro = () => {
-    const best = store.s.sprint;
+    const best = store.best;
     root.replaceChildren(h("div", { class: "card" }, h("p", { class: "ask" }, `${N} quick facts. Answer each one to go on.`),
       best && h("p", {}, `Your best time: ${best} seconds.`),
       h("div", { class: "actions" }, h("button", { type: "button", class: "primary", onclick: run }, "Go! ⚡"))));
@@ -184,8 +189,8 @@ export function sprint() {
     const form = h("form", { class: "sprint-form", onsubmit: (e) => {
       e.preventDefault();
       const f = facts[i];
-      if (!inp.value.trim()) return;
-      if (Number(inp.value) !== f.ans) { if (!redo.includes(f)) redo.push(f); inp.classList.add("is-bad"); inp.select(); return; }
+      if (!typed(inp)) return;
+      if (!isRight(inp, f.ans)) { if (!redo.includes(f)) redo.push(f); inp.classList.add("is-bad"); inp.select(); return; }
       inp.classList.remove("is-bad"); inp.value = ""; i++; bar.value = i;
       if (i < N) show(); else end();
     } }, big, inp, h("button", { type: "submit", class: "primary" }, "Enter"));
@@ -193,8 +198,8 @@ export function sprint() {
     const end = () => {
       clearInterval(timer);
       const secs = Math.round((performance.now() - t0) / 1000);
-      const best = store.s.sprint, record = !best || secs < best;
-      if (record) store.s.sprint = secs;
+      const best = store.best, record = !best || secs < best;
+      if (record) store.best = secs;
       store.record("facts", redo.length === 0);
       store.star(redo.length === 0 ? 3 : 1);
       root.replaceChildren(h("div", { class: "card done" }, h("p", { class: "big" }, record ? `🏆 New best: ${secs} second${secs === 1 ? "" : "s"}!` : `${secs} second${secs === 1 ? "" : "s"}`),

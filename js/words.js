@@ -3,7 +3,7 @@
 // follow the usual rule; in a pattern word, the spelling pattern being practiced.
 // Each word line is "word|sentence that uses the word".
 
-const parse = (lines) => lines.trim().split("\n").map((line) => {
+export const parse = (lines) => lines.trim().split("\n").map((line) => {
   const [marked, sentence] = line.trim().split("|");
   return { word: marked.replace(/[[\]·]/g, ""), marked, sentence };
 });
@@ -359,9 +359,3 @@ export const MIXED_SENTENCES = [
   "I always laugh at that joke.",
   "There are many stars above us.",
 ];
-
-export const ALL_SETS = [...HEART, NUMBER_WORDS];
-export const setById = (id) => ALL_SETS.find((s) => s.id === id);
-export const patternById = (id) => PATTERNS.find((p) => p.id === id);
-// Patterns write syllables with a dot; the spelling itself has no dot.
-export const clean = (w) => w.replace(/·/g, "");

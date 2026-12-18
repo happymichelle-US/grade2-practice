@@ -103,7 +103,7 @@ button { cursor: pointer; }
 .notes { margin: 0.6rem 0 0 1.3rem; }
 .toast { position: fixed; top: 4.5rem; right: 1rem; background: var(--sun); color: #3b2c00; font-weight: 800; font-size: 1.4rem; padding: 0.4rem 1rem; border-radius: 99px; z-index: 20; animation: pop 1.4s ease forwards; pointer-events: none; }
 @keyframes pop { 0% { transform: scale(0.4); opacity: 0; } 15% { transform: scale(1.15); opacity: 1; } 30% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-20px); } }
-@media (prefers-reduced-motion: reduce) { .toast { animation: none; } .tile-link { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .toast { animation: none; } .tile-link, .who-card { transition: none; } }
 
 /* words */
 .word-big { font-size: clamp(2.6rem, 2rem + 4vw, 4rem); font-weight: 800; letter-spacing: 0.04em; margin: 0.6rem 0; }
@@ -155,7 +155,7 @@ mark.pat { background: var(--pat-bg); color: var(--pat); }
 .tiles { display: flex; flex-wrap: wrap; gap: 0.7rem; margin-top: 1rem; }
 .tile { font-size: 1.6rem; font-weight: 800; min-height: 3.5rem; min-width: 4.5rem; border-radius: 14px; border: 3px solid var(--pat); background: var(--pat-bg); color: var(--ink); }
 .tile:disabled { opacity: 0.35; }
-.slots { display: flex; gap: 0.4rem; margin-top: 1rem; }
+.slots { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 1rem; }
 .slot-box { min-width: 5rem; min-height: 3.4rem; border-bottom: 4px solid var(--ink); font-size: 2rem; font-weight: 800; text-align: center; }
 
 /* math */
@@ -192,7 +192,7 @@ details summary { cursor: pointer; font-weight: 700; color: var(--go); min-heigh
 .hop-l { fill: var(--go); font: 800 17px var(--round); text-anchor: middle; }
 .tick-l { fill: var(--ink); font: 700 19px var(--round); text-anchor: middle; }
 .tick-l.hundred { fill: var(--heart); font-weight: 900; }
-.column { display: inline-grid; grid-template-columns: repeat(3, 2.2rem); font-size: 1.9rem; font-weight: 800; text-align: center; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.column { display: inline-grid; grid-template-columns: repeat(var(--places, 3), 2.2rem); font-size: 1.9rem; font-weight: 800; text-align: center; line-height: 1.25; font-variant-numeric: tabular-nums; }
 .column .carry { font-size: 1.1rem; color: var(--heart); align-self: end; }
 .column .rule { grid-column: 1 / -1; border-top: 3px solid var(--ink); }
 .column .ans { color: var(--good); }
@@ -203,6 +203,42 @@ details summary { cursor: pointer; font-weight: 700; color: var(--go); min-heigh
 .ctl select { min-height: var(--target); border-radius: 10px; border: 2px solid var(--rule); background: var(--paper); padding: 0 0.4rem; }
 .readout { display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; align-items: baseline; margin-top: 0.6rem; }
 .readout .big { margin: 0; }
+
+.dots { display: grid; gap: 0.1rem; width: max-content; margin: 0.6rem 0; padding: 0.5rem 0.8rem; border-radius: 12px; background: var(--tint); color: var(--go); line-height: 1.1; letter-spacing: 0.25em; }
+
+/* who is practicing, levels, progress */
+.me { display: flex; align-items: center; gap: 0.3rem; font-weight: 800; }
+.me a, .me button { min-height: var(--target); display: inline-flex; align-items: center; padding: 0.3rem 0.7rem; border-radius: 10px; }
+.me a:hover { background: rgb(255 255 255 / 0.15); }
+.me button { background: none; color: inherit; border: 2px solid rgb(255 255 255 / 0.55); font-size: 1rem; font-weight: 700; }
+.me button:hover { background: rgb(255 255 255 / 0.15); }
+.no-kid .me, .no-kid .star-count, .no-kid .top nav { display: none; }
+.who { text-align: center; }
+.who .lede { margin-inline: auto; }
+.who-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1.2rem; max-width: 38rem; margin: 2rem auto; }
+.who-card { display: grid; justify-items: center; gap: 0.3rem; padding: 1.8rem 1rem; border-radius: 26px; border: 4px solid var(--rule); background: var(--paper); transition: transform 0.12s, border-color 0.12s; }
+.who-card:hover { border-color: var(--go); transform: translateY(-3px); }
+.who-card .face { font-size: 4.5rem; line-height: 1.1; }
+.who-card b { font-size: 1.7rem; }
+.who-card small { color: var(--soft); font-size: 1.05rem; }
+.who .actions { justify-content: center; }
+.level-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 1rem; padding: 0.5rem 0.6rem 0.5rem 1rem; margin-bottom: 1rem; border-radius: 16px; background: var(--tint); }
+.level-bar.two { background: var(--hint-bg); color: var(--hint-ink); }
+.danger { border-color: var(--bad); color: var(--bad); }
+.danger:hover { background: var(--bad-bg); }
+.ask-box { width: min(32rem, calc(100vw - 2rem)); border: 0; border-radius: 22px; padding: clamp(1.2rem, 4vw, 2rem); background: var(--paper); color: var(--ink); }
+.ask-box h1 { font-size: 1.6rem; }
+.ask-box p { margin-top: 0.8rem; }
+dialog:modal { overscroll-behavior: contain; }
+dialog::backdrop { background: rgb(10 14 40 / 0.6); overflow: hidden; overscroll-behavior: contain; }
+.table-wrap { overflow-x: auto; }
+.progress { border-collapse: collapse; width: 100%; background: var(--paper); font-size: 1.05rem; }
+.progress th, .progress td { text-align: left; padding: 0.55rem 0.8rem; border-bottom: 1px solid var(--rule); }
+.progress thead th { color: var(--soft); font-size: 0.95rem; }
+.progress td { white-space: nowrap; }
+.dots5 i { font-style: normal; font-weight: 800; margin-right: 0.2rem; }
+.dots5 .y { color: var(--good); }
+.dots5 .n { color: var(--bad); }
 
 /* review sheet */
 .sheet { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: 1rem; margin-top: 1.2rem; }
@@ -235,11 +271,16 @@ progress { flex: 1; height: 1rem; accent-color: var(--go); }
 .prose ul { margin-left: 1.3rem; display: grid; gap: 0.5rem; }
 .prose p { margin-top: 0.8rem; }
 
+@media (max-width: 56rem) { .top { column-gap: 0.5rem; } .top nav a { padding-inline: 0.5rem; } .me a { padding-inline: 0.3rem; } }
 @media (max-width: 34rem) {
   body { font-size: 1.1rem; }
   .top { padding-inline: 0.75rem; }
   .top nav { order: 3; flex-basis: 100%; margin-inline: -0.5rem; }
   .top nav a { padding: 0.4rem 0.55rem; }
+  .me { order: 2; }
+  .me a { padding-left: 0; }
+  .progress th, .progress td { padding: 0.5rem 0.35rem; }
+  .progress .word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .star-count { margin-left: auto; }
   .lbl { display: block; }
 }

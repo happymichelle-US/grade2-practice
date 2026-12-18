@@ -8,7 +8,11 @@ Free practice for 2nd grade spelling and math.
 - **Math:** place value to 999, skip counting across hundreds, comparing numbers, facts within 20, two-digit adding and subtracting with regrouping, and word problems. Includes hands-on block and number line tools, a daily review sheet, and a fact sprint.
 - **Reading:** short space passages with find-the-fact questions.
 
-Plain HTML, CSS, and JavaScript. No frameworks, no accounts, no tracking. Progress is saved only in the visitor's browser.
+- **Names:** each child taps a name and gets separate stars and progress. The names are in `KIDS` in `js/dom.js`.
+- **Levels:** Level 2 has a harder partner for every list, topic, and story. Each child has a level, and each level keeps its own progress.
+- **Start over:** a child's history can be cleared without changing anyone else's.
+
+Plain HTML, CSS, and JavaScript. No frameworks, no passwords, no tracking. Progress is saved only in the visitor's browser.
 
 ## Run it
 

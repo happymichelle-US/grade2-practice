@@ -1,11 +1,10 @@
 // Pages and routing.
-import { h, store, say, canSpeak, hush, makeRng, newSeed } from "./dom.js";
-import { HEART, NUMBER_WORDS, PATTERNS, MIXED_SENTENCES, setById, patternById } from "./words.js";
+import { h, store, say, canSpeak, hush, makeRng, newSeed, KIDS, readKid } from "./dom.js";
+import { LEVELS, lesson, lists } from "./levels.js";
 import { dictation, pickGame, sortGame, buildGame, sentenceGame, weeklyTest, markedHtml, starToast } from "./spelling.js";
-import { TOPICS, REVIEW } from "./mathgen.js";
+import { REVIEW } from "./mathgen.js";
 import { practice, reviewSheet, sprint } from "./mathui.js";
 import { TOOLS } from "./widgets.js";
-import { PASSAGES, passageById } from "./reading.js";
 
 const app = document.getElementById("app");
 const title = (text, sub) => [h("h1", { id: "main-title", tabindex: "-1" }, text), sub && h("p", { class: "lede" }, sub)];
@@ -15,17 +14,84 @@ const STATUS = { new: "", started: "🌱", mastered: "⭐" };
 const badge = (id) => { const s = store.status(id); return s === "new" ? null : h("span", { class: `badge ${s}`, title: s === "mastered" ? "Mastered" : "Started" }, STATUS[s], h("span", { class: "sr" }, s === "mastered" ? " mastered" : " started")); };
 const shuffled = (arr, n) => makeRng(newSeed()).shuffle(arr).slice(0, n);
 const trickyItems = () => {
-  const all = [...HEART, NUMBER_WORDS, ...PATTERNS].flatMap((s) => s.words);
+  const all = Object.values(LEVELS).flatMap((L) => [...lists(L), ...L.patterns]).flatMap((s) => s.words);
   return Object.entries(store.s.tricky).map(([w, t]) => all.find((x) => x.word === w) || { word: w, marked: w, sentence: t.sentence });
 };
+
+// ---------- who is practicing ----------
+let notice = ""; // a short message shown once, on the next page
+function go(hash, message) {
+  notice = message || "";
+  if (location.hash === hash || (hash === "#/" && !location.hash)) render(true); else location.hash = hash;
+}
+function pick(id) { store.choose(id); go("#/"); }
+function whoPage() {
+  const old = store.unclaimed;
+  const give = (id) => { store.claim(id); if (id) pick(id); else render(true); };
+  return [h("div", { class: "who" }, ...title("Who is practicing today?", "Tap your name. Your stars and progress are saved just for you."),
+    h("div", { class: "who-grid" }, KIDS.map((k) => {
+      const s = readKid(k.id);
+      return h("button", { type: "button", class: "who-card", onclick: () => pick(k.id) }, h("span", { class: "face", "aria-hidden": "true" }, k.icon), h("b", {}, k.name), h("small", {}, `⭐ ${s.stars} · Level ${s.level}`));
+    })),
+    old && h("div", { class: "card" }, h("p", {}, h("b", {}, `There are ⭐ ${old.stars || 0} stars on this device from before there were names. `), "Whose are they?"),
+      h("div", { class: "actions" }, KIDS.map((k) => h("button", { type: "button", class: "quiet", onclick: () => give(k.id) }, `${k.name}'s`)), h("button", { type: "button", class: "quiet", onclick: () => give(null) }, "Nobody's, erase them"))))];
+}
+
+// ---------- level and starting over ----------
+function setLevel(n) {
+  store.setLevel(n);
+  notice = n === 2 ? "🚀 New harder problems are ready! Your Level 1 progress is saved." : "Back to Level 1. Your Level 2 progress is saved.";
+  render(true);
+}
+function levelBar() {
+  const two = store.level === 2;
+  return h("div", { class: `level-bar${two ? " two" : ""}` }, h("p", {}, h("b", {}, two ? "🚀 Level 2:" : "🌱 Level 1:"), two ? " harder problems" : " regular problems"),
+    two ? h("button", { type: "button", class: "quiet small", onclick: () => setLevel(1) }, "Go back to Level 1")
+      : h("button", { type: "button", class: "primary small", onclick: () => setLevel(2) }, "🚀 Make harder problems"));
+}
+const clearButton = () => h("button", { type: "button", class: "quiet small danger", onclick: askClear }, "🗑️ Clear my history and start over");
+function askClear() {
+  const { name } = store.kid, others = KIDS.filter((k) => k !== store.kid).map((k) => k.name).join(" and ");
+  const box = h("dialog", { class: "ask-box", "aria-labelledby": "clear-title" },
+    h("h1", { id: "clear-title" }, `Clear ${name}'s history?`),
+    h("p", {}, `This erases ${name}'s ⭐ ${store.s.stars} stars, finished topics, tricky words, and best times at both levels. It can't be undone.`),
+    h("p", {}, `${name} stays at Level ${store.level} and can do everything again. ${others}'s progress is not changed.`),
+    h("form", { method: "dialog", class: "actions" }, h("button", { value: "keep", class: "primary", autofocus: true }, "Keep my progress"), h("button", { value: "clear", class: "quiet danger" }, "Clear and start over")));
+  box.addEventListener("close", () => {
+    const yes = box.returnValue === "clear";
+    box.remove();
+    if (yes) { store.reset(); go("#/", "All cleared. You have a fresh start!"); }
+  });
+  document.body.append(box);
+  box.showModal();
+}
+
+// ---------- my progress ----------
+function progressPage() {
+  const dots = (last) => h("span", { class: "dots5", role: "img", "aria-label": `Last ${last.length}: ${last.filter(Boolean).length} right` }, last.map((x) => h("i", { class: x ? "y" : "n" }, x ? "✓" : "✗")));
+  const block = (L) => {
+    const done = store.s.topics[L.level], best = store.s.sprint[L.level];
+    const names = [...L.topics.map((t) => [t.id, `Math: ${t.title}`]), ...lists(L).map((x) => [x.id, x.title]), ...L.patterns.map((p) => [p.id, `Pattern: ${p.title}`]), ...L.patterns.map((p) => [`test-${p.id}`, `Spelling test: ${p.title}`]), ["sentences", "Sentence dictation"], ["tricky", "Tricky words"], ...L.passages.map((p) => [`read-${p.id}`, `Reading: ${p.title}`])].filter(([id]) => done[id]);
+    return [h("h2", {}, `Level ${L.level}`), best ? h("p", { class: "soft" }, `⚡ Best fact sprint: ${best} second${best === 1 ? "" : "s"}`) : "",
+      names.length ? h("div", { class: "table-wrap" }, h("table", { class: "progress" }, h("thead", {}, h("tr", {}, ["Practice", "Times", "Last 5", ""].map((x) => h("th", { scope: "col" }, x || h("span", { class: "sr" }, "Status"))))),
+        h("tbody", {}, names.map(([id, label]) => h("tr", {}, h("th", { scope: "row" }, label), h("td", {}, done[id].tries), h("td", {}, dots(done[id].last)), h("td", {}, store.status(id, L.level) === "mastered" ? ["⭐", h("span", { class: "word" }, " Mastered")] : ["🌱", h("span", { class: "word" }, " Started")]))))))
+        : h("p", { class: "soft" }, "Nothing here yet.")];
+  };
+  const tricky = Object.keys(store.s.tricky);
+  return [...title(`${store.kid.icon} ${store.kid.name}'s progress`, `⭐ ${store.s.stars} star${store.s.stars === 1 ? "" : "s"} so far. 4 right out of the last 5 earns a ⭐ Mastered.`),
+    Object.values(LEVELS).map(block),
+    h("h2", {}, "Tricky words"), tricky.length ? h("p", {}, tricky.join(", "), ". ", h("a", { href: "#/spell/tricky" }, "Practice them")) : h("p", { class: "soft" }, "None right now."),
+    h("h2", {}, "Start over"), h("div", { class: "row" }, clearButton())];
+}
 
 // ---------- home ----------
 function home() {
   const tricky = Object.keys(store.s.tricky).length;
-  const nextPattern = PATTERNS.find((p) => store.status(p.id) !== "mastered") || PATTERNS[0];
-  const nextTopic = TOPICS.find((t) => store.status(t.id) !== "mastered") || TOPICS[0];
+  const { patterns, topics } = lesson();
+  const nextPattern = patterns.find((p) => store.status(p.id) !== "mastered") || patterns[0];
+  const nextTopic = topics.find((t) => store.status(t.id) !== "mastered") || topics[0];
   return [
-    h("div", { class: "hero" }, ...title("Hi, superstar! ⭐", "Practice your spelling words and math. Every right answer earns a star.")),
+    h("div", { class: "hero" }, ...title(`Hi, ${store.kid.name}! ${store.kid.icon}`, "Practice your spelling words and math. Every right answer earns a star.")),
     h("section", { class: "today" }, h("h2", {}, "Today's plan (about 15 minutes)"),
       h("ol", { class: "plan", role: "list" },
         h("li", {}, card(tricky ? "#/spell/tricky" : `#/spell/pattern/${nextPattern.id}/listen`, "✏️", tricky ? `Tricky words (${tricky})` : nextPattern.title, tricky ? "Fix the words you missed before." : "Listen and spell.")),
@@ -36,20 +102,22 @@ function home() {
         card("#/spell", "🔤", "Spelling", "Heart words, sound patterns, sentences, and tests."),
         card("#/math", "🔢", "Math", "Place value, counting, comparing, facts, adding, and subtracting."),
         card("#/review", "🗓️", "Daily math review", "A whole review sheet, like at school."),
-        card("#/read", "🚀", "Read and find facts", "Short stories about space."))),
+        card("#/read", "📚", "Read and find facts", "Short stories about space."))),
+    h("section", {}, h("h2", {}, "My progress"), h("div", { class: "row" }, h("a", { class: "quiet small", href: "#/me" }, "📈 See my progress"), clearButton())),
   ];
 }
 
 // ---------- spelling ----------
 function spellHub() {
+  const { patterns } = lesson();
   const tricky = Object.keys(store.s.tricky).length;
   return [
     ...title("Spelling", "Heart words have a tricky part to learn by heart. Sound patterns follow a rule."),
     tricky ? h("p", { class: "callout" }, h("a", { href: "#/spell/tricky" }, `✏️ You have ${tricky} tricky word${tricky > 1 ? "s" : ""} to fix`)) : "",
     h("h2", {}, "♥ Heart words"),
-    h("div", { class: "tiles-grid" }, [...HEART, NUMBER_WORDS].map((s) => card(`#/spell/list/${s.id}`, s.id === "numbers" ? "🔢" : s.id === "test" ? "📝" : "♥", s.title.replace("Heart words: ", ""), `${s.words.length} words`, badge(s.id)))),
+    h("div", { class: "tiles-grid" }, lists().map((s) => card(`#/spell/list/${s.id}`, s.id === "numbers" ? "🔢" : s.id === "test" ? "📝" : "♥", s.title.replace("Heart words: ", ""), `${s.words.length} words`, badge(s.id)))),
     h("h2", {}, "🔊 Sound patterns"),
-    h("div", { class: "tiles-grid" }, PATTERNS.map((p) => card(`#/spell/pattern/${p.id}`, "🔤", p.title, p.short, badge(p.id)))),
+    h("div", { class: "tiles-grid" }, patterns.map((p) => card(`#/spell/pattern/${p.id}`, "🔤", p.title, p.short, badge(p.id)))),
     h("h2", {}, "More"),
     h("div", { class: "tiles-grid" },
       card("#/spell/sentences", "✍️", "Sentence dictation", "Listen and write a whole sentence."),
@@ -59,7 +127,7 @@ function spellHub() {
 }
 
 function listPage(id, mode) {
-  const set = setById(id);
+  const set = lists().find((x) => x.id === id);
   if (!set) return notFound();
   const back = `#/spell/list/${id}`;
   if (mode === "learn") return [crumb(back, set.title), ...title(`Learn: ${set.title}`), dictation({ items: shuffled(set.words, 8), mode: "learn", topic: id, back })];
@@ -78,7 +146,7 @@ function listPage(id, mode) {
 }
 
 function patternPage(id, mode) {
-  const p = patternById(id);
+  const p = lesson().patterns.find((x) => x.id === id);
   if (!p) return notFound();
   const back = `#/spell/pattern/${id}`;
   const head = (name) => [crumb(back, p.title), ...title(name)];
@@ -87,7 +155,7 @@ function patternPage(id, mode) {
   if (mode === "sort") return [...head("Sort the words"), sortGame({ pattern: p, topic: id, back })];
   if (mode === "build") return [...head("Build the word"), buildGame({ pattern: p, topic: id, back })];
   if (mode === "sentences") return [...head("Sentence dictation"), sentenceGame({ sentences: p.sentences, topic: id, back })];
-  if (mode === "test") return [...head("Spelling test"), weeklyTest({ pattern: p, hearts: HEART.flatMap((s) => s.words), back })];
+  if (mode === "test") return [...head("Spelling test"), weeklyTest({ pattern: p, hearts: lesson().hearts.flatMap((s) => s.words), back })];
   return [
     crumb("#/spell", "Spelling"), ...title(p.title),
     h("div", { class: "rule-card" }, h("p", { html: p.rule }), h("p", { class: "examples" }, p.examples.map((e) => h("button", { type: "button", class: "wall-word", onclick: () => say(e.replace(/[[\]·]/g, "")), html: markedHtml(e, "pat") })))),
@@ -104,12 +172,12 @@ function patternPage(id, mode) {
 }
 
 function sentencesPage() {
-  const all = [...new Set([...PATTERNS.flatMap((p) => p.sentences), ...MIXED_SENTENCES])];
+  const { patterns, mixed } = lesson(), all = [...new Set([...patterns.flatMap((p) => p.sentences), ...mixed])];
   return [crumb("#/spell", "Spelling"), ...title("Sentence dictation", "Listen to a sentence, then write the whole thing. Each word gets a check mark."), sentenceGame({ sentences: all, topic: "sentences", back: "#/spell" })];
 }
 function testPage() {
   return [crumb("#/spell", "Spelling"), ...title("Spelling test", "Pick a sound pattern for your test."),
-    h("div", { class: "tiles-grid" }, PATTERNS.map((p) => card(`#/spell/pattern/${p.id}/test`, "📝", p.title, p.short, badge(`test-${p.id}`))))];
+    h("div", { class: "tiles-grid" }, lesson().patterns.map((p) => card(`#/spell/pattern/${p.id}/test`, "📝", p.title, p.short, badge(`test-${p.id}`))))];
 }
 function trickyPage() {
   const items = trickyItems();
@@ -124,13 +192,13 @@ function mathHub() {
     ...title("Math", "Pick a topic. Each one has a short lesson, a hands-on tool, and practice problems."),
     h("div", { class: "tiles-grid" },
       card("#/review", "🗓️", "Daily math review", "One of everything, like the sheet at school."),
-      card("#/math/sprint", "⚡", "Fact sprint", store.s.sprint ? `Best time: ${store.s.sprint}s` : "10 quick facts. How fast can you go?")),
+      card("#/math/sprint", "⚡", "Fact sprint", store.best ? `Best time: ${store.best}s` : "10 quick facts. How fast can you go?")),
     h("h2", {}, "Topics"),
-    h("div", { class: "tiles-grid" }, TOPICS.map((t) => card(`#/math/${t.id}`, t.icon, t.title, "", badge(t.id)))),
+    h("div", { class: "tiles-grid" }, lesson().topics.map((t) => card(`#/math/${t.id}`, t.icon, t.title, "", badge(t.id)))),
   ];
 }
 function topicPage(id) {
-  const t = TOPICS.find((x) => x.id === id);
+  const t = lesson().topics.find((x) => x.id === id);
   if (!t) return notFound();
   return [crumb("#/math", "Math"), ...title(`${t.icon} ${t.title}`), h("div", { class: "rule-card", html: t.teach }),
     t.widget && TOOLS[t.widget] ? TOOLS[t.widget]() : "",
@@ -144,10 +212,10 @@ function reviewPage() {
 // ---------- reading ----------
 function readHub() {
   return [...title("Read and find facts", "Read a short story about space. Then answer questions. Look back in the story to find each answer."),
-    h("div", { class: "tiles-grid" }, PASSAGES.map((p) => card(`#/read/${p.id}`, p.icon, p.title, `${p.questions.length} questions`, badge(`read-${p.id}`))))];
+    h("div", { class: "tiles-grid" }, lesson().passages.map((p) => card(`#/read/${p.id}`, p.icon, p.title, `${p.questions.length} questions`, badge(`read-${p.id}`))))];
 }
 function readPage(id) {
-  const p = passageById(id);
+  const p = lesson().passages.find((x) => x.id === id);
   if (!p) return notFound();
   const spans = p.text.map((s, k) => h("span", { class: "sent", "data-k": k }, s, " "));
   const story = h("div", { class: "story-box" }, h("p", {}, spans));
@@ -198,6 +266,7 @@ function grownups() {
       h("ul", {},
         h("li", {}, h("b", {}, "Spelling: "), "the 2nd grade UFLI heart word lists for all four quarters, number words, and seven sound patterns (ai/ay, silent e, short i vs. short e, -ed endings, Bossy R, two-part words, and ck/ng/nk). Each pattern has listen-and-spell, pick-the-spelling, sorting, sentence dictation, and a test set up like the weekly school test: 3 pattern words, 3 heart words, and 1 sentence."),
         h("li", {}, h("b", {}, "Math: "), "place value to 999 (including “how many tens in 160?” and regrouped forms like 11 ones, 7 tens, 1 hundred), skip counting by 1s, 2s, 5s, 10s, 25s, and 100s across hundreds, comparing with <, >, and =, facts within 20, two-digit adding and subtracting with regrouping, and one- and two-step word problems. The daily review mirrors the weekly school review sheet."),
+        h("li", {}, h("b", {}, "Level 2: "), "a harder partner for every list, topic, and story: longer words with the same patterns, 4-digit place value, three-digit adding and subtracting, equal groups, two-step stories, and longer passages. “Make harder problems” switches a child to Level 2, and “Go back to Level 1” switches back. Each level keeps its own progress."),
         h("li", {}, h("b", {}, "Reading: "), "short space passages with find-the-fact questions that point back to the sentence with the answer.")),
       h("h2", {}, "How it helps"),
       h("ul", {},
@@ -206,16 +275,20 @@ function grownups() {
         h("li", {}, "Common math mistakes get their own note, such as flipping the digits in subtraction instead of trading a ten, or writing 6 for the number of tens in 160."),
         h("li", {}, "About 15 minutes a day works well: the home page suggests a plan.")),
       h("h2", {}, "Privacy"),
-      h("p", {}, "There are no accounts and no tracking. Stars and progress are saved only in this browser on this device. Spell-check and autocorrect are turned off in the answer boxes so the device doesn't fix the spelling."),
-      h("p", {}, h("button", { type: "button", class: "quiet", id: "reset" }, "Erase progress on this device"), " ", h("span", { id: "reset-done", role: "status" }))),
+      h("p", {}, "There are no passwords and no tracking. Each child taps a name, and stars and progress are saved only in this browser on this device. They don't move to another tablet or computer, and clearing the browser's website data erases them. Anyone using this device can open either name."),
+      h("p", {}, "Spell-check and autocorrect are turned off in the answer boxes so the device doesn't fix the spelling."),
+      h("p", {}, "To start over, tap “Clear my history and start over” on a child's home page. It clears only that child.")),
   ];
 }
 function notFound() { return [...title("Page not found"), h("p", {}, h("a", { href: "#/" }, "Go home"))]; }
 
 // ---------- router ----------
-const NAV = { "": "home", spell: "spell", math: "math", review: "math", read: "read", grownups: "grownups" };
+const NAV = { "": "home", spell: "spell", math: "math", review: "math", read: "read", grownups: "grownups", me: "me" };
 function route() {
   const [a = "", b, c, d] = location.hash.replace(/^#\/?/, "").split("/");
+  if (a === "grownups") return grownups();
+  if (!store.kid) return whoPage();
+  if (a === "me") return progressPage();
   if (a === "spell") {
     if (!b) return spellHub();
     if (b === "list") return listPage(c, d);
@@ -227,25 +300,30 @@ function route() {
   if (a === "math") return !b ? mathHub() : b === "sprint" ? [crumb("#/math", "Math"), ...title("⚡ Fact sprint"), sprint()] : topicPage(b);
   if (a === "review") return reviewPage();
   if (a === "read") return b ? readPage(b) : readHub();
-  if (a === "grownups") return grownups();
   if (a === "") return home();
   return notFound();
 }
 function render(moveFocus) {
   hush();
-  app.replaceChildren(...route().flat().filter(Boolean));
+  document.querySelector("dialog[open]")?.remove();
   const top = location.hash.replace(/^#\/?/, "").split("/")[0];
+  const bars = store.kid && top !== "grownups" && top !== "me" ? levelBar() : "";
+  app.replaceChildren(...[bars, notice && h("p", { class: "callout", role: "status" }, notice), ...route()].flat(Infinity).filter(Boolean));
+  notice = "";
   document.querySelectorAll("[data-nav]").forEach((a) => a.toggleAttribute("aria-current", a.dataset.nav === (NAV[top] || "")));
   if (moveFocus) { window.scrollTo(0, 0); document.getElementById("main-title")?.focus({ preventScroll: true }); }
   const h1 = document.getElementById("main-title");
   document.title = h1 && location.hash.length > 2 ? `${h1.textContent} · Star Practice` : "Star Practice: 2nd Grade Spelling and Math";
 }
 const stars = document.getElementById("stars");
-const showStars = () => { stars.textContent = store.s.stars; };
+const who = document.getElementById("who");
+const showStars = () => {
+  document.body.classList.toggle("no-kid", !store.kid);
+  stars.textContent = store.s.stars;
+  who.textContent = store.kid ? `${store.kid.icon} ${store.kid.name}` : "";
+};
+document.getElementById("switch").addEventListener("click", () => pick(null));
 document.addEventListener("progress", showStars);
-document.addEventListener("click", (e) => {
-  if (e.target.id === "reset") { if (e.target.dataset.armed) { store.reset(); document.getElementById("reset-done").textContent = "Progress erased."; e.target.textContent = "Erase progress on this device"; delete e.target.dataset.armed; } else { e.target.dataset.armed = "1"; e.target.textContent = "Tap again to erase all stars and progress"; } }
-});
 window.addEventListener("hashchange", () => { if (location.hash !== "#main-title") render(true); });
 document.querySelector(".skip").addEventListener("click", (e) => { e.preventDefault(); document.getElementById("main-title")?.focus(); });
 showStars();
