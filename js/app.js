@@ -28,7 +28,7 @@ function pick(id) { store.choose(id); go("#/"); }
 function whoPage() {
   const old = store.unclaimed;
   const give = (id) => { store.claim(id); if (id) pick(id); else render(true); };
-  return [h("div", { class: "who" }, ...title("Who is practicing today?", "Tap your name. Your stars and progress are saved just for you."),
+  return [h("div", { class: "who" }, ...title("Who is practicing today?", "Tap your name and start. Your stars and progress save by themselves."),
     h("div", { class: "who-grid" }, KIDS.map((k) => {
       const s = readKid(k.id);
       return h("button", { type: "button", class: "who-card", onclick: () => pick(k.id) }, h("span", { class: "face", "aria-hidden": "true" }, k.icon), h("b", {}, k.name), h("small", {}, `⭐ ${s.stars} · Level ${s.level}`));
@@ -56,7 +56,7 @@ function askClear() {
     h("h1", { id: "clear-title" }, `Clear ${name}'s history?`),
     h("p", {}, `This erases ${name}'s ⭐ ${store.s.stars} stars, finished topics, tricky words, and best times at both levels. It can't be undone.`),
     h("p", {}, `${name} stays at Level ${store.level} and can do everything again. ${others}'s progress is not changed.`),
-    h("form", { method: "dialog", class: "actions" }, h("button", { value: "keep", class: "primary", autofocus: true }, "Keep my progress"), h("button", { value: "clear", class: "quiet danger" }, "Clear and start over")));
+    h("form", { method: "dialog", class: "actions" }, h("button", { value: "keep", class: "primary", autofocus: true }, "Cancel"), h("button", { value: "clear", class: "quiet danger" }, "Clear and start over")));
   box.addEventListener("close", () => {
     const yes = box.returnValue === "clear";
     box.remove();
@@ -275,7 +275,7 @@ function grownups() {
         h("li", {}, "Common math mistakes get their own note, such as flipping the digits in subtraction instead of trading a ten, or writing 6 for the number of tens in 160."),
         h("li", {}, "About 15 minutes a day works well: the home page suggests a plan.")),
       h("h2", {}, "Privacy"),
-      h("p", {}, "There are no passwords and no tracking. Each child taps a name, and stars and progress are saved only in this browser on this device. They don't move to another tablet or computer, and clearing the browser's website data erases them. Anyone using this device can open either name."),
+      h("p", {}, "There are no passwords and no tracking. Each child taps a name, and stars and progress save automatically after every answer, with no save button. A spelling test or review sheet counts once it is finished and checked. Everything is saved only in this browser on this device. They don't move to another tablet or computer, and clearing the browser's website data erases them. Anyone using this device can open either name."),
       h("p", {}, "Spell-check and autocorrect are turned off in the answer boxes so the device doesn't fix the spelling."),
       h("p", {}, "To start over, tap “Clear my history and start over” on a child's home page. It clears only that child.")),
   ];
